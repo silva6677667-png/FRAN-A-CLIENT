@@ -1,0 +1,26 @@
+name: Franca Client
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extrair o projeto
+        run: 7z x "*.zip" -y
+      - name: Ajustes de build
+        run: |
+          # o ld.exe do MinGW embute a pasta assets na DLL
+          Add-Content $env:GITHUB_PATH "C:\mingw64\bin"
+          # a URL do GameInput não tem extensão; dá um nome .zip ao download
+          $f = "deps/CMakeLists.txt"
+          (Get-Content $f) -replace 'DOWNLOAD_ONLY YES', 'DOWNLOAD_NAME gameinput.zip DOWNLOAD_ONLY YES' | Set-Content $f
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - run: cmake --preset x64-release
+      - run: cmake --build out/build/x64-release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FrancaClient-dll
+          path: out/build/x64-release/FrancaClient.dll
+          if-no-files-found: error
